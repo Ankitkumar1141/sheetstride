@@ -1,0 +1,189 @@
+namespace sheetstride
+
+priv fn deliver(data: [u8], mut dst: [u8]) -> i32 {
+    if dst.len == 0 { return data.len.to_i32() }
+    if data.len > dst.len { return -2 }
+    for i in 0..data.len { dst[i] = data[i] }
+    data.len.to_i32()
+}
+
+// Small deterministic ZIP32 writer for fixed, uncompressed OOXML parts.
+priv struct Archive {
+    body: std.bytes.Bytes,
+    directory: std.bytes.Bytes,
+    entries: u16,
+}
+
+priv fn archive() -> Archive {
+    Archive { body: std.bytes.Bytes.new(), directory: std.bytes.Bytes.new(), entries: 0 }
+}
+
+priv fn record(mut out: std.bytes.Bytes, name: [u8], data: [u8], offset: u32, central: bool) {
+    if central {
+        out.push_u32_le(0x02014b50)
+        out.push_u16_le(20)
+    } else {
+        out.push_u32_le(0x04034b50)
+    }
+    out.push_u16_le(20)
+    out.push_u32_le(0)
+    out.push_u32_le(0x00210000)
+    out.push_u32_le(std.hash.crc32(data))
+    out.push_u32_le(data.len.to_u32())
+    out.push_u32_le(data.len.to_u32())
+    out.push_u16_le(name.len.to_u16())
+    out.push_u16_le(0)
+    if central {
+        out.push_u16_le(0)
+        out.push_u32_le(0)
+        out.push_u32_le(0)
+        out.push_u32_le(offset)
+    }
+    out.push_bytes(name)
+}
+
+priv fn part(mut zip: Archive, name: [u8], data: [u8]) {
+    let offset = zip.body.len().to_u32()
+    record(mut zip.body, name, data, offset, false)
+    zip.body.push_bytes(data)
+    record(mut zip.directory, name, data, offset, true)
+    zip.entries += 1
+}
+
+priv fn finish(mut zip: Archive) {
+    let offset = zip.body.len().to_u32()
+    zip.body.push_bytes(zip.directory)
+    zip.body.push_u32_le(0x06054b50)
+    zip.body.push_u32_le(0)
+    zip.body.push_u16_le(zip.entries)
+    zip.body.push_u16_le(zip.entries)
+    zip.body.push_u32_le(zip.directory.len().to_u32())
+    zip.body.push_u32_le(offset)
+    zip.body.push_u16_le(0)
+}
+
+priv fn escape(mut out: std.bytes.Bytes, text: [u8]) {
+    for i in 0..text.len {
+        let v = text[i]
+        if v == 38 { out.push_str("&amp;") }
+        else if v == 60 { out.push_str("&lt;") }
+        else if v == 62 { out.push_str("&gt;") }
+        else if v == 34 { out.push_str("&quot;") }
+        else { out.push_byte(v) }
+    }
+}
+
+priv fn clean(src: [u8]) -> bool {
+    if src.len == 0 || src.len > 1048576 || !std.bytes.is_valid_utf8(src) { return false }
+    for i in 0..src.len {
+        if src[i] < 32 && src[i] != 9 && src[i] != 10 && src[i] != 13 { return false }
+        if src[i] == 13 && (i + 1 == src.len || src[i + 1] != 10) { return false }
+        if i >= 2 && src[i - 2] == 239 && src[i - 1] == 191 && src[i] >= 190 { return false }
+    }
+    true
+}
+
+priv fn numeric(v: [u8]) -> bool {
+    if v.len == 0 || v.len > 15 { return false }
+    let start: u64 = if v[0] == 45 { 1 } else { 0 }
+    if start == v.len || v[start] == 46 || v[v.len-1] == 46 { return false }
+    if v[start] == 48 && start + 1 < v.len && v[start+1] != 46 { return false }
+    let dot = false
+    for i in start..v.len {
+        if v[i] == 46 && !dot { dot = true }
+        else if v[i] < 48 || v[i] > 57 { return false }
+    }
+    true
+}
+
+priv fn reference(mut b: std.bytes.Bytes, cols: u64, rows: u64) {
+    b.push_str("A1:")
+    b.push_byte((64 + cols).to_u8())
+    b.push_u64(rows)
+}
+
+@export("ss_write")
+pub fn write_table(src: [u8], mut dst: [u8]) -> i32 {
+    if !clean(src) { return -1 }
+    let sheet = std.bytes.Bytes.new()
+    let names = std.bytes.Bytes.new()
+    sheet.push_str("<worksheet xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main' xmlns:r='http://schemas.openxmlformats.org/officeDocument/2006/relationships'><sheetViews><sheetView workbookViewId='0'><pane ySplit='1' topLeftCell='A2' activePane='bottomLeft' state='frozen'/></sheetView></sheetViews><cols><col min='1' max='26' width='20' customWidth='1'/></cols><sheetData>")
+    let at: u64 = 0
+    let rows: u64 = 0
+    let cols: u64 = 0
+    let starts = Vec.filled<u64>(26, 0)
+    let ends = Vec.filled<u64>(26, 0)
+    while at < src.len {
+        let pos = at
+        let end = std.bytes.next_line(src, mut at)
+        rows += 1
+        if rows > 10001 { return -1 }
+        let col: u64 = 0
+        sheet.push_str("<row r='")
+        sheet.push_u64(rows)
+        sheet.push_str("'>")
+        while pos <= end {
+            let stop = std.bytes.find_byte(src, pos, end, 9)
+            let val = src[pos..stop]
+            if col >= 26 || val.len > 32767 { return -1 }
+            if rows == 1 {
+                if val.len == 0 || val.len > 255 || val[0] == 32 || val[val.len-1] == 32 { return -1 }
+                for prev in 0..col {
+                    if ends[prev] - starts[prev] == val.len {
+                        let same = true
+                        for i in 0..val.len {
+                            if std.text.ascii_lower(src[starts[prev]+i]) != std.text.ascii_lower(val[i]) { same = false }
+                        }
+                        if same { return -1 }
+                    }
+                }
+                starts[col] = pos
+                ends[col] = stop
+                names.push_str("<tableColumn id='")
+                names.push_u64(col + 1)
+                names.push_str("' name=\"")
+                escape(mut names, val)
+                names.push_str("\"/>")
+            }
+            sheet.push_str("<c r='")
+            sheet.push_byte((65 + col).to_u8())
+            sheet.push_u64(rows)
+            if rows > 1 && numeric(val) {
+                sheet.push_str("'><v>")
+                sheet.push_bytes(val)
+                sheet.push_str("</v></c>")
+            } else {
+                sheet.push_str("' t='inlineStr'><is><t xml:space='preserve'>")
+                escape(mut sheet, val)
+                sheet.push_str("</t></is></c>")
+            }
+            col += 1
+            pos = stop + 1
+        }
+        if rows == 1 { cols = col }
+        if col != cols { return -1 }
+        sheet.push_str("</row>")
+    }
+    if rows < 2 { return -1 }
+    sheet.push_str("</sheetData><tableParts count='1'><tablePart r:id='rId1'/></tableParts></worksheet>")
+    let table = std.bytes.Bytes.new()
+    table.push_str("<table xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main' id='1' name='DataTable' displayName='DataTable' ref='")
+    reference(mut table, cols, rows)
+    table.push_str("' totalsRowShown='0'><autoFilter ref='")
+    reference(mut table, cols, rows)
+    table.push_str("'/><tableColumns count='")
+    table.push_u64(cols)
+    table.push_str("'>")
+    table.push_bytes(names)
+    table.push_str("</tableColumns><tableStyleInfo name='TableStyleMedium2' showRowStripes='1'/></table>")
+    let zip = archive()
+    part(mut zip, "[Content_Types].xml", "<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/><Default Extension='xml' ContentType='application/xml'/><Override PartName='/xl/workbook.xml' ContentType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'/><Override PartName='/xl/worksheets/sheet1.xml' ContentType='application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml'/><Override PartName='/xl/tables/table1.xml' ContentType='application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml'/></Types>")
+    part(mut zip, "_rels/.rels", "<Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'><Relationship Id='rId1' Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument' Target='xl/workbook.xml'/></Relationships>")
+    part(mut zip, "xl/workbook.xml", "<workbook xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main' xmlns:r='http://schemas.openxmlformats.org/officeDocument/2006/relationships'><sheets><sheet name='Data' sheetId='1' r:id='rId1'/></sheets></workbook>")
+    part(mut zip, "xl/_rels/workbook.xml.rels", "<Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'><Relationship Id='rId1' Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet' Target='worksheets/sheet1.xml'/></Relationships>")
+    part(mut zip, "xl/worksheets/_rels/sheet1.xml.rels", "<Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'><Relationship Id='rId1' Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/table' Target='../tables/table1.xml'/></Relationships>")
+    part(mut zip, "xl/worksheets/sheet1.xml", sheet)
+    part(mut zip, "xl/tables/table1.xml", table)
+    finish(mut zip)
+    deliver(zip.body, mut dst)
+}
