@@ -1,2 +1,60 @@
-# sheetstride
-Turn tab-separated rows into an Excel workbook with filters, frozen headers and typed numbers. Built in Blood.
+# Sheetstride
+
+Turn tab-separated rows into an Excel workbook with filters, frozen headers and typed numbers. The core is written in Blood. The native C API and the browser module use the same implementation.
+
+[Live demo](https://bloodstride-labs.vercel.app/sheetstride) · [C header](sheetstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/sheetstride/discussions)
+
+## Quickstart
+
+Use Node.js 22+ and the bundled WebAssembly module. No compiler is required for this example.
+
+```sh
+git clone https://github.com/Bloodstride-Labs/sheetstride.git
+cd sheetstride
+node tests/check.mjs
+```
+
+Save this as `example.mjs` in the checkout root and run `node example.mjs` from that directory. The file writers overwrite the example filename.
+
+```js
+import {readFile, writeFile} from 'node:fs/promises'
+import {createSheetstride} from './web/sheetstride.mjs'
+const lib = await createSheetstride(await readFile('./web/sheetstride.wasm'))
+const file = lib.write("Item\tUnits\tPrice\nTea\t12\t4.50\nCoffee\t8\t7.25\nCocoa\t5\t6")
+await writeFile('example.xlsx', file)
+```
+
+To run the demo locally, serve the web directory with `python -m http.server 8000 --bind 127.0.0.1 --directory web` and open <http://127.0.0.1:8000/>.
+
+## Input contract
+
+One sheet named Data. The first row supplies 1 to 26 unique headers. Avoid leading and trailing spaces. Use up to 10,000 equal-width data rows. A cell holds at most 32,767 UTF-8 bytes. Header names are limited to 255 bytes and checked for ASCII case collisions.
+
+### What gets written
+
+This is a writer for new documents. It cannot open, modify or preserve existing files. The input must be nonempty and at most 1 MiB. Use LF or CRLF line endings. Invalid input throws before a download starts. The JavaScript adapter returns an owned Uint8Array.
+
+The native export `ss_write` takes an input byte slice and a non-overlapping output byte slice. Pass zero output capacity to query the exact length. Allocate that many bytes and call again. Positive results are byte lengths, −1 means invalid input and −2 means insufficient output capacity. No trailing null is written. See [the C example](examples/basic.c).
+
+Use a tab between fields. This is literal TSV with no quote syntax or embedded line breaks. Short decimal values become numbers. Text with leading zeros, dates, scientific notation, long identifiers and formula-like strings stays literal. Use distinct, simple header names. There is no formula engine or legacy XLS reader.
+
+## Native build
+
+Use Blood 0.0.25 with Clang 16+ and wasm-ld on PATH. The compiler is pre-alpha. On Windows use the Visual Studio C++ tools, Windows SDK and lld-link. Run from the checkout root.
+
+```sh
+cd native
+blood check
+blood lint
+blood test
+blood build sheetstride --emit cdylib --opt 3 --emit-header ../sheetstride.h -o ../sheetstride.so
+blood build sheetstride --emit cdylib --opt 3 --target wasm32-unknown-unknown -o ../web/sheetstride.wasm
+cd ..
+clang -I. examples/basic.c ./sheetstride.so -o basic
+LD_LIBRARY_PATH="$PWD" ./basic
+node tests/check.mjs
+```
+
+On Windows use a .dll output and compile with `clang -I. examples/basic.c sheetstride.lib -o basic.exe`. Run `.\basic.exe`. The [verification workflow](.github/workflows/verify.yml) checks both targets.
+
+[MIT license](LICENSE) · [Bloodstride Labs](https://bloodstride-labs.vercel.app/)
