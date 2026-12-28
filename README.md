@@ -158,3 +158,7 @@ Pass `{"partition":{"by":"team","rowsPerSheet":500},"types":{"id":"text"},"group
 ```
 
 Supply this object to the report command. Only the named fields reach the table in the given order. A missing required property stops export with its one-based record number. Optional missing values become blank cells. Use distinct labels that are not integer indexes. For multi-sheet input specify fields on individual sheets. Use the output labels for types and partition.by. With an explicit field list the limit is 10,000 input records per projection.
+
+## Export date and boolean columns
+
+Use `{"types":{"day":"date","paid":"boolean"},"groups":[{"day":"2024-02-29","paid":false}]}` with the report command. Dates must be real Gregorian calendar dates from 1900 through 9999 in YYYY-MM-DD form. Booleans must be JSON true or false. Nulls remain blank. The native writer validates dates again and emits OOXML date cells and boolean cells. The low-level codes are 4 for dates and 5 for flags encoded as 0 or 1. Use text for dates when targeting older readers that do not support ISO date cells.

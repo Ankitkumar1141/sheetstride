@@ -48,7 +48,7 @@ export function processData(api,input){
     const types=Array.isArray(input)||input.types===undefined?{}:input.types
     if(!record(types)||Object.keys(types).some(k=>!keys.includes(k)))throw TypeError('Unknown column in types')
     const modes=Uint8Array.from(keys,k=>{
-      const mode=Object.hasOwn(types,k)?['auto','text','integer','decimal'].indexOf(types[k]):0
+      const mode=Object.hasOwn(types,k)?['auto','text','integer','decimal','date','boolean'].indexOf(types[k]):0
       if(mode<0)throw TypeError('Unknown type for '+k)
       return mode
     })
@@ -58,6 +58,15 @@ export function processData(api,input){
       return keys.map((k,j)=>{
         let text
         try{text=cell(row[k],i+1)}catch{throw TypeError('Invalid value in row '+(i+1)+', column '+k)}
+        if(modes[j]>=4){
+          if(row[k]===null)return ''
+          if(modes[j]===5&&typeof row[k]==='boolean')return row[k]?'1':'0'
+          if(modes[j]===4&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(text)&&text>='1900-01-01'){
+            const epoch=Date.parse(text+'T00:00:00Z')
+            if(Number.isFinite(epoch)&&new Date(epoch).toISOString().slice(0,10)===text)return text
+          }
+          throw TypeError('Invalid '+types[k]+' in row '+(i+1)+', column '+k)
+        }
         if(modes[j]>=2&&row[k]!==null&&
            (text.length>15||!/^-?(0|[1-9]\d*)(\.\d+)?$/.test(text)||(modes[j]===2&&text.includes('.'))))
           throw TypeError('Invalid '+types[k]+' in row '+(i+1)+', column '+k)

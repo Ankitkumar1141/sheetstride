@@ -59,3 +59,11 @@ assert list(selected.values)[0] == ('Order', 'Units')
 assert selected['A2'].value == '001' and selected['B2'].value == 0
 assert selected['A3'].value == '002' and selected['B3'].value in (None, '')
 assert selected.max_column == 2
+
+from datetime import date
+typed_book = load_workbook(render({'types': {'day': 'date', 'paid':'boolean'}, 'groups': [
+    {'day':'2024-02-29', 'paid':False}, {'day':None, 'paid':True}]}))
+typed_sheet = typed_book.active
+assert typed_sheet['A2'].value == date(2024, 2, 29) and typed_sheet['A2'].data_type == 'd'
+assert typed_sheet['B2'].value is False and typed_sheet['B3'].value is True
+assert typed_sheet['B2'].data_type == 'b'

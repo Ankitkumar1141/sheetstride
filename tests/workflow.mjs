@@ -41,3 +41,6 @@ assert.ok(run({groups:rows,types:{number:'text'}}).length>100)
   assert.throws(()=>run({...input,fields:[]}))
   assert.throws(()=>run({...input,fields:[{key:'id',label:'0'}]}))
 }
+
+for(const row of [{day:'2023-02-29',paid:true},{day:'2024-02-29',paid:'false'}])
+  assert.throws(()=>run({groups:[row],types:{day:'date',paid:'boolean'}}),/row 1, column/)
