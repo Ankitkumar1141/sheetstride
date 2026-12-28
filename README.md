@@ -134,3 +134,7 @@ Save this as `records.json` and run `node tools/report.mjs records.json result.x
 ```
 
 Choose auto (default), text, integer or decimal per header. Numeric modes accept ordinary signed base-ten values up to 15 characters including the optional minus sign and decimal point. Use null for blanks. Leading zeros, exponents and fractional units in integer mode fail with the one-based record number and column name. Pass IDs as strings to preserve digits. Native `ss_typed` takes codes 0–3 respectively, in header order. The original `ss_write` still infers types.
+
+## Bundle summary and detail sheets
+
+Pass `{"sheets":[{"name":"Summary","groups":[{"count":1}]},{"name":"Detail","groups":[{"id":"001"}]}]}` to the report command. Each sheet has independent headers, types, frozen header and table. For an empty dataset pass `"groups":[]` and a columns array of header names. Sheet names must be unique ignoring ASCII case and use 1–31 printable ASCII characters without Excel’s reserved punctuation. The limit is 32 sheets and 1 MiB of packed input. For direct use call api.workbook with an array of name, tab-delimited text and optional type codes. Existing single-table calls still require a data row.

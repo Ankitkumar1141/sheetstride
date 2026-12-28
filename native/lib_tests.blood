@@ -25,3 +25,12 @@ test "explicit column modes reject invalid numbers before delivery" {
     assert write_typed("ID\tUnits\n123\t2", types, mut tiny) == -1
     assert tiny[0] == 99
 }
+
+test "packed workbook validates names and bounds" {
+    let good: Vec<u8> = [1,65,0,97,0,1,66,0,98,0]
+    let out = Vec.filled<u8>(0,0)
+    assert book(good,mut out)>500
+    assert book(good[0..9],mut out)==-1
+    good[6]=97
+    assert book(good,mut out)==-1
+}
