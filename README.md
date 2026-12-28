@@ -26,6 +26,32 @@ await writeFile('example.xlsx', file)
 
 To run the demo locally, serve the web directory with `python -m http.server 8000 --bind 127.0.0.1 --directory web` and open <http://127.0.0.1:8000/>.
 
+### Keep a customer ID distinct from a quantity
+
+The writer infers the cell type from each TSV field. Leading zeros keep
+`0012` as text, while the short decimal `12` becomes a number. This writes
+`orders.xlsx` without adding a quote to the ID.
+
+Save this as `check-example.mjs` at the repository root and run
+`node check-example.mjs`.
+
+```js
+import {readFile, writeFile} from 'node:fs/promises'
+import {createSheetstride} from './web/sheetstride.mjs'
+const lib = await createSheetstride(await readFile('./web/sheetstride.wasm'))
+const rows = ['Customer ID\tQuantity', '0012\t12']
+await writeFile('orders.xlsx', lib.write(rows.join('\n')))
+```
+
+Verify the generated output from that directory with Python:
+
+```python
+from openpyxl import load_workbook
+sheet = load_workbook('orders.xlsx').active
+assert (sheet['A2'].value, sheet['A2'].data_type) == ('0012', 's')
+assert (sheet['B2'].value, sheet['B2'].data_type) == (12, 'n')
+```
+
 ## Input contract
 
 One sheet named Data. The first row supplies 1 to 26 unique headers. Avoid leading and trailing spaces. Use up to 10,000 equal-width data rows. A cell holds at most 32,767 UTF-8 bytes. Header names are limited to 255 bytes and checked for ASCII case collisions.
