@@ -67,3 +67,13 @@ typed_sheet = typed_book.active
 assert typed_sheet['A2'].value == date(2024, 2, 29) and typed_sheet['A2'].data_type == 'd'
 assert typed_sheet['B2'].value is False and typed_sheet['B3'].value is True
 assert typed_sheet['B2'].data_type == 'b'
+
+payload = {'groupBy':'area','sum':'units','groups':[
+    {'area':'East','units':'9007199254740993'}, {'area':'West','units':None},
+    {'area':'East','units':2}, {'area':'North','units':-1}, {'area':'North','units':1}]}
+book = load_workbook(render(payload))
+assert book.sheetnames == ['Summary','Group 1','Group 2','Group 3']
+assert book['Summary']['E2'].value == '9007199254740995'
+assert book['Summary']['E3'].value in (None,'')
+assert book['Summary']['E4'].value == '0'
+assert book['Group 1']['B3'].value == 2

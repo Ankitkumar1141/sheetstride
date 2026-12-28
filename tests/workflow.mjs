@@ -44,3 +44,11 @@ assert.ok(run({groups:rows,types:{number:'text'}}).length>100)
 
 for(const row of [{day:'2023-02-29',paid:true},{day:'2024-02-29',paid:'false'}])
   assert.throws(()=>run({groups:[row],types:{day:'date',paid:'boolean'}}),/row 1, column/)
+
+{
+  const spec={groupBy:'name',sum:'number',groups:rows}
+  assert.ok(run(spec).length>200)
+  assert.throws(()=>run({...spec,groups:[{name:'A',number:0.5}]}),/record 1/)
+  assert.throws(()=>run({...spec,groups:[{name:'A',number:2**54}]}))
+  assert.throws(()=>run({...spec,sections:[]}))
+}
