@@ -34,3 +34,11 @@ test "packed workbook validates names and bounds" {
     good[6]=97
     assert book(good,mut out)==-1
 }
+
+test "date and flag contracts" {
+    let modes: Vec<u8> = [4,5]
+    let out = Vec.filled<u8>(0,0)
+    assert write_typed("Day\tPaid\n2000-02-29\t0",modes,mut out)>0
+    assert write_typed("Day\tPaid\n1900-02-29\t1",modes,mut out)==-1
+    assert write_typed("Day\tPaid\n2024-02-29\t2",modes,mut out)==-1
+}
