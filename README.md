@@ -4,6 +4,18 @@ Turn tab-separated rows into an Excel workbook with filters, frozen headers and 
 
 [Live demo](https://bloodstride-labs.vercel.app/sheetstride) · [C header](sheetstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/sheetstride/discussions)
 
+## Export JSON records as a filterable Excel workbook
+
+Convert a JSON array or grouped Bloodframe output into an XLSX table. The first record defines column order. Later records are aligned by name even when their properties arrive in a different order.
+
+~~~sh
+node tools/report.mjs examples/input.json report.xlsx
+~~~
+
+Run from the repository root with Node.js 22 or newer. The output path must be new. Existing files are never overwritten. The command accepts regular files up to 8 MiB. Provide 1–26 columns with the same keys on every row. Null becomes blank. Nested values, unsafe integer numbers, tabs and line breaks are rejected. Pass large identifiers as strings. The writer’s existing 1 MiB limit applies.
+
+Import the named function `run` from `./tools/report.mjs` for programmatic use. See [the workflow tests](tests/workflow.mjs) for input and output examples.
+
 ## Quickstart
 
 Use Node.js 22+ and the bundled WebAssembly module. No compiler is required for this example.
