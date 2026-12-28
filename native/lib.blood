@@ -104,7 +104,16 @@ priv fn reference(mut b: std.bytes.Bytes, cols: u64, rows: u64) {
 
 @export("ss_write")
 pub fn write_table(src: [u8], mut dst: [u8]) -> i32 {
-    if !clean(src) { return -1 }
+    write_typed(src, "", mut dst)
+}
+
+// Empty means infer. Otherwise supply one type code per header.
+@export("ss_typed")
+pub fn write_typed(src: [u8], types: [u8], mut dst: [u8]) -> i32 {
+    if !clean(src) || types.len > 26 { return -1 }
+    for i in 0..types.len {
+        if types[i] > 3 { return -1 }
+    }
     let sheet = std.bytes.Bytes.new()
     let names = std.bytes.Bytes.new()
     sheet.push_str("<worksheet xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main' xmlns:r='http://schemas.openxmlformats.org/officeDocument/2006/relationships'><sheetViews><sheetView workbookViewId='0'><pane ySplit='1' topLeftCell='A2' activePane='bottomLeft' state='frozen'/></sheetView></sheetViews><cols><col min='1' max='26' width='20' customWidth='1'/></cols><sheetData>")
@@ -148,7 +157,12 @@ pub fn write_table(src: [u8], mut dst: [u8]) -> i32 {
             sheet.push_str("<c r='")
             sheet.push_byte((65 + col).to_u8())
             sheet.push_u64(rows)
-            if rows > 1 && numeric(val) {
+            let kind: u8 = if col < types.len { types[col] } else { 0 }
+            let number = rows > 1 && kind != 1 && numeric(val)
+            if rows > 1 && kind >= 2 && val.len > 0 {
+                if !number || (kind == 2 && std.bytes.find_byte(val,0,val.len,46) != val.len) { return -1 }
+            }
+            if number {
                 sheet.push_str("'><v>")
                 sheet.push_bytes(val)
                 sheet.push_str("</v></c>")
@@ -160,7 +174,10 @@ pub fn write_table(src: [u8], mut dst: [u8]) -> i32 {
             col += 1
             pos = stop + 1
         }
-        if rows == 1 { cols = col }
+        if rows == 1 {
+            cols = col
+            if types.len != 0 && types.len != cols { return -1 }
+        }
         if col != cols { return -1 }
         sheet.push_str("</row>")
     }

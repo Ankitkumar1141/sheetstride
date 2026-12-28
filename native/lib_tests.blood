@@ -15,3 +15,13 @@ test "measure then write a complete ZIP" {
     assert write_table("Name\tQty\nTea\t42", mut out) == n
     assert out[0] == 80 && out[1] == 75 && out[out.len()-22] == 80
 }
+
+test "explicit column modes reject invalid numbers before delivery" {
+    let tiny = Vec.filled<u8>(1,99)
+    let types: Vec<u8> = [1,2,3]
+    let empty = Vec.filled<u8>(0,0)
+    assert write_typed("ID\tUnits\tCost\n123\t2\t3.25", types, mut empty) > 500
+    assert write_typed("ID\tUnits\tCost\n123\t2.1\t3.25", types, mut tiny) == -1
+    assert write_typed("ID\tUnits\n123\t2", types, mut tiny) == -1
+    assert tiny[0] == 99
+}
