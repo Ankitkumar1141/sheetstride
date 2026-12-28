@@ -1,0 +1,26 @@
+{
+  "name": "@bloodstride-labs/sheetstride",
+  "version": "0.1.0-rc.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:Bloodstride-Labs/sheetstride",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./node.mjs",
+    "./workflow": "./tools/report.mjs",
+    "./kernel.wasm": "./web/sheetstride.wasm",
+    "./browser": "./web/sheetstride.mjs"
+  },
+  "files": [
+    "web/sheetstride.wasm",
+    "tools/report.mjs",
+    "node.mjs",
+    "LICENSE",
+    "README.md",
+    "web/workbench/bridge.mjs",
+    "web/sheetstride.mjs"
+  ]
+}

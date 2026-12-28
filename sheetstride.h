@@ -22,6 +22,7 @@
 extern "C" {
 #endif
 
+extern int32_t ss_typed(const uint8_t *src_ptr, size_t src_len, const uint8_t *types_ptr, size_t types_len, uint8_t *dst_ptr, size_t dst_len);
 extern int32_t ss_write(const uint8_t *src_ptr, size_t src_len, uint8_t *dst_ptr, size_t dst_len);
 
 /* Embedding runtime: a foreign thread registers its exit hook (its arena is adopted

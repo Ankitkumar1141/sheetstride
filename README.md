@@ -109,3 +109,28 @@ On Windows use a .dll output and compile with `clang -I. examples/basic.c sheets
 Use the [PR template](.github/pull_request_template.md) and follow the [contribution guide](CONTRIBUTING.md).
 
 Everyone who uses AI to write or edit any part of the code, PR title or PR description must star the target repository before submitting, even for a single line or a small wording change. You should also [follow Bloodstride Labs](https://github.com/Bloodstride-Labs) and [star the organization’s other repositories](https://github.com/Bloodstride-Labs?tab=repositories).
+
+## Install a local release candidate
+
+Use Node.js 22+ and npm. From this checkout run `npm pack --ignore-scripts`. In a separate project install the resulting file with `npm install --offline --ignore-scripts /path/to/package.tgz`, replacing the path with the printed tarball name. The package is marked private to prevent accidental publication. No registry release is implied.
+
+~~~js
+import {load} from '@bloodstride-labs/sheetstride'
+const api = await load()
+console.log(Object.keys(api))
+~~~
+
+The workflow subpath exports run for the file workflow. Use `python tests/package_check.py` for a clean offline installation and consumer check.
+
+## Control Excel column types
+
+Save this as `records.json` and run `node tools/report.mjs records.json result.xlsx` with a fresh output path.
+
+```json
+{
+  "types": {"account":"text", "units":"integer", "price":"decimal"},
+  "groups": [{"account":"12345", "units":2, "price":"4.50"}]
+}
+```
+
+Choose auto (default), text, integer or decimal per header. Numeric modes accept ordinary signed base-ten values up to 15 characters including the optional minus sign and decimal point. Use null for blanks. Leading zeros, exponents and fractional units in integer mode fail with the one-based record number and column name. Pass IDs as strings to preserve digits. Native `ss_typed` takes codes 0–3 respectively, in header order. The original `ss_write` still infers types.

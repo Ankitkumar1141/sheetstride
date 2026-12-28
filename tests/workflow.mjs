@@ -10,3 +10,10 @@ for(const bad of [[],[rows[0],{number:0,region:'West'}],[{a:'x',b:'bad\tcell'}],
   [{a:1,b:{}}],[{a:0,b:1e20}]])assert.throws(()=>run(bad))
 
 console.log('sheetstride workflow checks passed')
+
+for(const bad of ['01',1.5,true,'1e5','']){
+  assert.throws(()=>run({groups:[{units:2},{units:bad}],types:{units:'integer'}}),/row 2, column units/)
+}
+assert.throws(()=>run({groups:rows,types:{missing:'text'}}))
+assert.throws(()=>run({groups:rows,types:{number:'currency'}}))
+assert.ok(run({groups:rows,types:{number:'text'}}).length>100)
