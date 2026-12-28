@@ -24,3 +24,10 @@ assert.ok(run({groups:rows,types:{number:'text'}}).length>100)
   assert.throws(()=>run({sheets:[{...a,name:'bad/name'}]}))
   assert.throws(()=>run({sheets:[{...a,groups:[]}]}))
 }
+
+{
+  const partition={by:'name',rowsPerSheet:1}
+  assert.throws(()=>run({partition,groups:Array(32).fill(rows[0])}),/31 data/)
+  assert.throws(()=>run({partition,groups:[rows[0],{name:5,number:2}]}),/row 2/)
+  assert.throws(()=>run({partition,groups:[rows[0],{name:'A',other:5}]}),/row 2/)
+}
