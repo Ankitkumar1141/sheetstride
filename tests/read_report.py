@@ -50,3 +50,12 @@ assert split.sheetnames == ['Index', 'Part 1', 'Part 2', 'Part 3']
 assert list(split['Index'].values)[1:] == [('A/B', 'Part 1', 2), ('A/B', 'Part 2', 1), ('007', 'Part 3', 1)]
 assert list(split['Part 1'].values)[1:] == [('A/B', '123'), ('A/B', '002')]
 assert split['Part 3']['B2'].value == '012'
+
+source = {'fields': [{'key': 'id', 'label': 'Order'}, {'key': 'qty', 'label': 'Units', 'optional': True}],
+          'groups': [{'secret': 'omit-this', 'qty': 0, 'id': '001'}, {'id': '002', 'secret': 'omit-this'}]}
+
+selected = load_workbook(render({**source, 'types': {'Order': 'text', 'Units': 'integer'}})).active
+assert list(selected.values)[0] == ('Order', 'Units')
+assert selected['A2'].value == '001' and selected['B2'].value == 0
+assert selected['A3'].value == '002' and selected['B3'].value in (None, '')
+assert selected.max_column == 2
