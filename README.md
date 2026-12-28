@@ -162,3 +162,15 @@ Supply this object to the report command. Only the named fields reach the table 
 ## Export date and boolean columns
 
 Use `{"types":{"day":"date","paid":"boolean"},"groups":[{"day":"2024-02-29","paid":false}]}` with the report command. Dates must be real Gregorian calendar dates from 1900 through 9999 in YYYY-MM-DD form. Booleans must be JSON true or false. Nulls remain blank. The native writer validates dates again and emits OOXML date cells and boolean cells. The low-level codes are 4 for dates and 5 for flags encoded as 0 or 1. Use text for dates when targeting older readers that do not support ISO date cells.
+
+## Build a summary and grouped detail report
+
+```json
+{
+  "groupBy":"area",
+  "sum":"units",
+  "groups":[{"area":"East","units":5},{"area":"West","units":null},{"area":"East","units":-5}]
+}
+```
+
+Supply the object to the report command. The summary links each first-seen group to a numbered part, row count, non-null count and exact sum. East has a valid total of zero. West has no readings and a blank total. Use integer minor units for currency. Accepted amounts are safe integers, canonical signed decimal integer strings up to 30 digits or null. The summary always includes the requested group values and totals, even when a detail projection omits those fields. Summary totals are stored as text to retain every digit. Group values never become worksheet names. Up to 31 detail sheets are supported. Set types for detail columns as usual.
