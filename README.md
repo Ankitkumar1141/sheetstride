@@ -4,6 +4,13 @@ Turn tab-separated rows into an Excel workbook with filters, frozen headers and 
 
 [Live demo](https://bloodstride-labs.vercel.app/sheetstride) · [C header](sheetstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/sheetstride/discussions)
 
+
+**[Open the workbench · Design an Excel export](https://sheetstride-eta.vercel.app/workbench/)**
+
+Choose the columns and sort order for a filtered Excel table. Preview the data and keep a JSON copy of your selection. Use a JSON array with consistent fields. Select fields by name, one per line. Use up to 26 columns. Short decimals become numbers. Leading-zero IDs remain text.
+
+For a local preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory web` from this checkout and open [the local workbench](http://127.0.0.1:8000/workbench/). Run `node tests/workbench.mjs` to exercise the sample and error cases.
+
 ## Export JSON records as a filterable Excel workbook
 
 Convert a JSON array or grouped Bloodframe output into an XLSX table. The first record defines column order. Later records are aligned by name even when their properties arrive in a different order.
