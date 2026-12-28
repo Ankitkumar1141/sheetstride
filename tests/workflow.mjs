@@ -17,3 +17,10 @@ for(const bad of ['01',1.5,true,'1e5','']){
 assert.throws(()=>run({groups:rows,types:{missing:'text'}}))
 assert.throws(()=>run({groups:rows,types:{number:'currency'}}))
 assert.ok(run({groups:rows,types:{number:'text'}}).length>100)
+
+{
+  const a={name:'Stock',groups:rows}
+  assert.throws(()=>run({sheets:[a,{...a,name:'stock'}]}))
+  assert.throws(()=>run({sheets:[{...a,name:'bad/name'}]}))
+  assert.throws(()=>run({sheets:[{...a,groups:[]}]}))
+}

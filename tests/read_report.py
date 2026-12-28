@@ -31,3 +31,13 @@ assert typed['A2'].value == '12345' and typed['A2'].data_type == 's'
 assert typed['A3'].value == '00123' and typed['B3'].value == -1
 assert typed['B2'].data_type == typed['C2'].data_type == 'n'
 assert typed['C2'].value == 3.25 and typed['C3'].value in ('', None)
+
+book = load_workbook(render({'sheets': [
+    {'name': 'R&D', 'groups': [{'region': 'East', 'total': 2}]},
+    {'name': 'Details', 'types': {'id': 'text'}, 'groups': [{'id': '123'}, {'id': '002'}]},
+    {'name': 'Empty', 'columns': ['ID', 'Count'], 'groups': []}]}))
+assert book.sheetnames == ['R&D', 'Details', 'Empty']
+assert book['R&D'].tables['DataTable'].ref == 'A1:B2'
+assert book['Details'].tables['DataTable2'].ref == 'A1:A3'
+assert book['Details']['A2'].value == '123'
+assert book['Empty'].tables['DataTable3'].ref == 'A1:B1'
