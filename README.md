@@ -140,3 +140,7 @@ Choose auto (default), text, integer or decimal per header. Numeric modes accept
 ## Bundle summary and detail sheets
 
 Pass `{"sheets":[{"name":"Summary","groups":[{"count":1}]},{"name":"Detail","groups":[{"id":"001"}]}]}` to the report command. Each sheet has independent headers, types, frozen header and table. For an empty dataset pass `"groups":[]` and a columns array of header names. Sheet names must be unique ignoring ASCII case and use 1–31 printable ASCII characters without Excel’s reserved punctuation. The limit is 32 sheets and 1 MiB of packed input. For direct use call api.workbook with an array of name, tab-delimited text and optional type codes. Existing single-table calls still require a data row.
+
+## Split an export into worksheets by field
+
+Pass `{"partition":{"by":"team","rowsPerSheet":500},"types":{"id":"text"},"groups":[{"team":"A/B","id":"001"}]}` to the report command. Each nonempty string value creates one or more numbered worksheets. An Index sheet maps the original value to each generated name and row count. The first input row defines column order throughout. Groups retain first appearance order and rows retain source order within each group. The exporter rejects schema drift, more than 31 data sheets or over 1 MiB packed input. It does not truncate oversized reports.

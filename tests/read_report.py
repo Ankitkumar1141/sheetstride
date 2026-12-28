@@ -41,3 +41,12 @@ assert book['R&D'].tables['DataTable'].ref == 'A1:B2'
 assert book['Details'].tables['DataTable2'].ref == 'A1:A3'
 assert book['Details']['A2'].value == '123'
 assert book['Empty'].tables['DataTable3'].ref == 'A1:B1'
+
+split = load_workbook(render({
+    'partition': {'by': 'team', 'rowsPerSheet': 2}, 'types': {'id': 'text'},
+    'groups': [{'team': 'A/B', 'id': '123'}, {'id': '012', 'team': '007'},
+               {'team': 'A/B', 'id': '002'}, {'team': 'A/B', 'id': '003'}]}))
+assert split.sheetnames == ['Index', 'Part 1', 'Part 2', 'Part 3']
+assert list(split['Index'].values)[1:] == [('A/B', 'Part 1', 2), ('A/B', 'Part 2', 1), ('007', 'Part 3', 1)]
+assert list(split['Part 1'].values)[1:] == [('A/B', '123'), ('A/B', '002')]
+assert split['Part 3']['B2'].value == '012'
