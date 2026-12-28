@@ -144,3 +144,17 @@ Pass `{"sheets":[{"name":"Summary","groups":[{"count":1}]},{"name":"Detail","gro
 ## Split an export into worksheets by field
 
 Pass `{"partition":{"by":"team","rowsPerSheet":500},"types":{"id":"text"},"groups":[{"team":"A/B","id":"001"}]}` to the report command. Each nonempty string value creates one or more numbered worksheets. An Index sheet maps the original value to each generated name and row count. The first input row defines column order throughout. Groups retain first appearance order and rows retain source order within each group. The exporter rejects schema drift, more than 31 data sheets or over 1 MiB packed input. It does not truncate oversized reports.
+
+## Select and rename fields before export
+
+```json
+{
+  "fields": [
+    {"key":"id", "label":"Order"},
+    {"key":"qty", "label":"Units", "optional":true}
+  ],
+  "groups": [{"id":"001", "qty":0, "internal":"omit"}, {"id":"002"}]
+}
+```
+
+Supply this object to the report command. Only the named fields reach the table in the given order. A missing required property stops export with its one-based record number. Optional missing values become blank cells. Use distinct labels that are not integer indexes. For multi-sheet input specify fields on individual sheets. Use the output labels for types and partition.by. With an explicit field list the limit is 10,000 input records per projection.
