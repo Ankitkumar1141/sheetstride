@@ -4,6 +4,9 @@ Turn tab-separated rows into an Excel workbook with filters, frozen headers and 
 
 [Live demo](https://bloodstride-labs.vercel.app/sheetstride) · [C header](sheetstride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/sheetstride/discussions)
 
+**Try it offline** · [Create a XLSX file in memory](examples/first-run.mjs) · [Find an open starter task](https://github.com/Bloodstride-Labs/sheetstride/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr+label%3A%22good+first+issue%22)
+
+Build an inventory sheet with quantities and zero-padded bin codes. Pass a new filename to save it. From this checkout with Node.js 22+, run `node examples/first-run.mjs`. Expect `XLSX ready`.
 
 **[Open the workbench · Design an Excel export](https://sheetstride-eta.vercel.app/workbench/)**
 
