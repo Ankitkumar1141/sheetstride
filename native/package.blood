@@ -1,5 +1,5 @@
 Package {
     name: "sheetstride"
     version: "0.1.0"
-    ffi: Ffi { symbols: ["ss_write", "ss_typed", "ss_book"] }
+    ffi: Ffi { symbols: ["ss_write", "ss_typed", "ss_book", "ss_pivot"] }
 }
