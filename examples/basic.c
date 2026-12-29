@@ -15,5 +15,10 @@ int main(void) {
     const uint8_t types[]={1,2};
     assert(ss_typed(data,strlen(text),types,2,tiny,0)>100);
     free(file);
+    uint32_t keys[]={0,0,0,0};
+    int32_t values[]={2,3};
+    uint8_t ok[]={1,1};
+    int64_t cells[8];
+    assert(ss_pivot(keys,4,values,2,ok,2,1,1,cells,8)==1 && cells[6]==5 && cells[7]==2);
     return 0;
 }
