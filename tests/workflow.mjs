@@ -52,3 +52,6 @@ for(const row of [{day:'2023-02-29',paid:true},{day:'2024-02-29',paid:'false'}])
   assert.throws(()=>run({...spec,groups:[{name:'A',number:2**54}]}))
   assert.throws(()=>run({...spec,sections:[]}))
 }
+
+// Keep the README example executable from a fresh checkout.
+await import('../examples/first-run.mjs')
